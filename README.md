@@ -44,14 +44,9 @@ The app is in Thai, so the button names below are in Thai too.
    - `ทักษะ…` (skills): words are fine, such as `ไม่ได้เลย`, `พอได้`, `เก่ง`
    - Anything else you want to mix, such as `เพศ` (gender), `คณะ` (faculty) or `ชั้นปี` (year)
 
-   For example (see the full file: [example_input.xlsx](examples/example_input.xlsx)):
+   For example, see the image below or [this `.xlsx` file](examples/example_input.xlsx):
 
-   | ชื่อ | บทบาท | เพศ | โครง/ฝ่าย | บ้าน | โรงเรียน/คณะ | ชั้นปี | ค่ายใหม่/เก่า | ทักษะการทำอาหาร | ทักษะงานช่าง |
-   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-   | น้องมิ้นท์ | ชาวค่าย | หญิง | | | วิศวะ | ปี 1 | เก่า | ไม่ได้เลย | นิดหน่อย |
-   | น้องต้น | ชาวค่าย | ชาย | | | ครุ | ปี 2 | ใหม่ | พอได้ | ไม่ได้เลย |
-   | พี่แตงโม | สตาฟฝ่าย | หญิง | ฝ่ายพี่บ้าน | บ้าน 1 | ครุ | ปี 2 | เก่า | นิดหน่อย | พอได้ |
-   | พี่น้ำฝน | สตาฟโครง | หญิง | โครงสวัสดิการ | | วิทยา | ปี 3 | ใหม่ | พอได้ | นิดหน่อย |
+   ![Example list in Excel: one person per row, with name, role, gender, group, faculty, year and skills](examples/example_input.png)
 
 2. **Upload it** on the first page (`รายชื่อ`). Check that the app found the right name column, role column and staff roles.
 3. **Make the groups** (`จัดกลุ่ม`). Set the number of groups, check the settings, then click `เริ่มจัดกลุ่ม`.
