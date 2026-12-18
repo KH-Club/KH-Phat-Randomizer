@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/*
+ * Colours used across the app. Change them here to re-theme everything.
+ *   accent = main brand colour, hard = must-fix problems, soft = suggestions, ok = all good
+ */
+@theme {
+  --font-sans: var(--font-plex-thai), ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f6f5f2;
+  --color-paper: #f1efea;
+  --color-line: #e4e1da;
+  --color-line-strong: #cfcac0;
+  --color-ink: #1f1d1a;
+  --color-ink-soft: #6b665d;
+
+  --color-accent: #4f46e5;
+  --color-accent-strong: #4338ca;
+  --color-accent-soft: #eef0ff;
+
+  --color-hard: #c2410c;
+  --color-hard-soft: #fff1e8;
+  --color-soft: #a16207;
+  --color-soft-soft: #fdf6dc;
+  --color-ok: #15803d;
+  --color-ok-soft: #e8f6ec;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+@media print {
+  body {
+    background: white;
+  }
+}
