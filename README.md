@@ -2,6 +2,8 @@
 
 A web app that puts camp members into balanced groups and night talking circles, made for Kaihor Club (ค่ายหอ).
 
+**Use it now: <https://kh-phat-randomizer.vercel.app>** (nothing to install)
+
 It can make:
 
 - **Groups (บ้าน)**: permanent teams for the whole camp, balanced by skill, gender, faculty and more
@@ -12,7 +14,9 @@ You can use only the parts you need. Everything runs in your own browser, and th
 
 อ่านภาษาไทย: [README.th.md](README.th.md)
 
-## How to run it
+## How to run it on your own computer
+
+You only need this if you want to change the code or use the app without the website.
 
 1. Install an LTS version of [Node.js](https://nodejs.org), 22.13 or newer.
 2. Get the code. Run this in a terminal, or click **Code → Download ZIP** on GitHub and unzip it:
