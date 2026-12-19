@@ -110,6 +110,7 @@ export default function RotationStep({
             {started && report.hardCount > 0 && <Badge tone="hard">ผิดกฎสำคัญ {report.hardCount} จุด</Badge>}
             {started && report.softCount > 0 && <Badge tone="soft">ควรปรับ {report.softCount} จุด</Badge>}
             {report.empty === 0 && report.hardCount === 0 && <Badge tone="ok">✓ ผ่านกฎสำคัญครบ</Badge>}
+            {report.empty === 0 && G > 1 && report.unmet.length === 0 && <Badge tone="ok">✓ ทุกกลุ่มได้เจอกัน</Badge>}
             {Object.keys(rotation.locks).length > 0 && (
               <Button size="sm" variant="ghost" onClick={() => onPlanChange(table, {})}>
                 ปลดล็อกทั้งหมด
@@ -225,6 +226,43 @@ export default function RotationStep({
                         </td>
                       );
                     })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      {started && G > 1 && (
+        <Card title="กลุ่มไหนเจอกันกี่วัน" description="นับวันที่สองกลุ่มอยู่โครงเดียวกัน ช่องสีเหลือง = ยังไม่เคยเจอกัน">
+          <div className="overflow-x-auto">
+            <table className="border-separate border-spacing-1 text-center text-sm">
+              <thead>
+                <tr className="text-ink-soft">
+                  <td />
+                  {groupNames.map((name, g) => (
+                    <th key={g} className="px-2 py-1 font-medium whitespace-nowrap">
+                      {name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {report.meetings.map((row, a) => (
+                  <tr key={a}>
+                    <th className="px-2 text-left font-medium whitespace-nowrap">{groupNames[a]}</th>
+                    {row.map((n, b) => (
+                      <td
+                        key={b}
+                        className={cx(
+                          'h-8 min-w-10 rounded-md',
+                          a === b ? 'text-line-strong' : n === 0 ? 'bg-soft-soft font-medium text-soft' : 'bg-paper',
+                        )}
+                      >
+                        {a === b ? '–' : n}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

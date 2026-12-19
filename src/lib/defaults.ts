@@ -50,7 +50,7 @@ export function emptyGroupSettings(): GroupSettings {
 }
 
 export function emptyRotationSettings(): RotationSettings {
-  return { days: 5, projects: [], noConsecutive: [], locks: {} };
+  return { days: 5, projects: [], noConsecutive: [], meetAll: true, locks: {} };
 }
 
 /** Distinct non-blank values of a column, most common first. */

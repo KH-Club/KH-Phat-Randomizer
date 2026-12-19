@@ -1,7 +1,7 @@
 'use client';
 import { newProject } from '@/lib/defaults';
 import type { NoConsecutive, Project, RotationSettings } from '@/lib/types';
-import { Button, Card, Chip, Field, NumberInput, cx, inputClass } from './ui';
+import { Button, Card, Chip, Field, NumberInput, Toggle, cx, inputClass } from './ui';
 
 /** Days, projects (how many groups they take, when they are closed) and forbidden order. */
 export default function RotationSettingsView({
@@ -106,6 +106,14 @@ function Projects({
       >
         + เพิ่มโครง
       </Button>
+      <div className="mt-5 border-t border-line pt-4">
+        <Toggle
+          checked={rotation.meetAll ?? true}
+          onChange={(meetAll) => onChange({ ...rotation, meetAll })}
+          label="ให้ทุกกลุ่มได้เจอกัน"
+          description="พยายามให้ทุกคู่กลุ่มได้อยู่โครงเดียวกันอย่างน้อย 1 วัน อาจมีบางกลุ่มไปโครงเดิมสองวันติดเพื่อให้เจอกันครบ โครงที่ต้องมีคนทุกวัน ให้ตั้ง &quot;รับ&quot; อย่างน้อย 1 กลุ่ม"
+        />
+      </div>
     </Card>
   );
 }
@@ -127,7 +135,7 @@ function Consecutive({ rotation, onChange }: { rotation: RotationSettings; onCha
   return (
     <Card
       title="โครงที่ห้ามไปติดกัน"
-      description="เช่น สวัสดิการแล้วต่อด้วยก่อสร้างวันถัดไป จะเหนื่อยเกินไป (กฎเหล็ก) ส่วนการไปโครงเดิมสองวันติด โปรแกรมเลี่ยงให้อยู่แล้ว"
+      description="เช่น สวัสดิการแล้วต่อด้วยก่อสร้างวันถัดไป จะเหนื่อยเกินไป (กฎเหล็ก) ส่วนการไปโครงเดิมสองวันติด โปรแกรมเลี่ยงให้เท่าที่ทำได้ ถ้าโครงไหนห้ามเด็ดขาด ให้เลือกโครงเดียวกันทั้งสองช่อง"
     >
       <div className="space-y-2">
         {noConsecutive.map((rule, i) => (

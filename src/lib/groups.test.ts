@@ -23,7 +23,7 @@ import {
   planFromHouses,
   solveGroups,
 } from './groups';
-import { cellKey, evaluateRotation, rotationWarnings, solveRotation } from './rotation';
+import { cellKey, countMeetings, evaluateRotation, rotationWarnings, solveRotation } from './rotation';
 import { SAMPLE_FORBIDDEN, SAMPLE_HEADERS, sampleRows } from './sample';
 import { seededRandom } from './solver';
 import type { RotationSettings } from './types';
@@ -182,7 +182,9 @@ describe('rotation', () => {
     const r = rotation(5, ['A', 'B', 'C', 'D', 'E']);
     const table = solveR(r, 5);
     for (let g = 0; g < 5; g++) expect(new Set(table.map((day) => day[g])).size).toBe(5);
-    expect(evaluateRotation(r, houses(5), table).issues).toEqual([]);
+    const report = evaluateRotation(r, houses(5), table);
+    expect(report.unmet.length).toBeLessThanOrEqual(2); // 10 pairs in 5 days only just fits
+    expect(report.issues.filter((i) => !i.message.includes('ยังไม่ได้เจอกัน'))).toEqual([]);
   });
 
   it('with more days than projects: sees everything, repeats evenly, never two days in a row', () => {
@@ -195,6 +197,58 @@ describe('rotation', () => {
       expect(Math.max(...visits)).toBeLessThanOrEqual(2);
       for (let d = 1; d < row.length; d++) expect(row[d]).not.toBe(row[d - 1]);
     }
+  });
+
+  /** A real camp: 8 groups, 7 days, and projects that need 2 + 4 + 2 groups, so every day is full. */
+  function fullCamp(): RotationSettings {
+    const r = rotation(7, ['สวัส', 'อาสา', 'เกษตร']);
+    [2, 4, 2].forEach((min, i) => (r.projects[i].min = min));
+    r.noConsecutive = [{ from: 'p1', to: 'p1', bothWays: true }];
+    return r;
+  }
+
+  it('lets every two groups meet, without breaking a hard rule or skipping a project', () => {
+    for (const seed of [1, 2, 3]) {
+      const r = fullCamp();
+      const table = solveR(r, 8, seed);
+      const report = evaluateRotation(r, houses(8), table);
+      expect(report.hardCount).toBe(0);
+      expect(report.unmet).toEqual([]);
+      expect(Math.max(...countMeetings(table, 8).flat())).toBeLessThanOrEqual(4);
+      for (let g = 0; g < 8; g++) {
+        expect(new Set(table.map((day) => day[g])).size).toBe(3);
+        for (let d = 1; d < 7; d++) expect([table[d - 1][g], table[d][g]]).not.toEqual(['p1', 'p1']);
+      }
+      expect(report.issues.filter((i) => i.message.includes('สองวันติด')).length).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('without meetAll, nobody stays two days and groups that never meet are not a problem', () => {
+    const r = { ...fullCamp(), meetAll: false };
+    const report = evaluateRotation(r, houses(8), solveR(r, 8));
+    const text = report.issues.map((i) => i.message).join('\n');
+    expect(report.hardCount).toBe(0);
+    expect(report.unmet.length).toBeGreaterThan(0);
+    expect(text).not.toContain('สองวันติด');
+    expect(text).not.toContain('ยังไม่ได้เจอกัน');
+  });
+
+  it('does not put everyone in one place just to meet', () => {
+    const r = rotation(6, ['A', 'B', 'C', 'D']);
+    const table = solveR(r, 6);
+    for (const day of table) {
+      for (const p of ['p1', 'p2', 'p3', 'p4']) expect(day.filter((x) => x === p).length).toBeLessThanOrEqual(4);
+    }
+    expect(evaluateRotation(r, houses(6), table).unmet).toEqual([]);
+  });
+
+  it('"X after X" is a hard rule', () => {
+    const r = rotation(2, ['A', 'B']);
+    r.noConsecutive = [{ from: 'p1', to: 'p1', bothWays: false }];
+    const report = evaluateRotation(r, houses(2), [['p1', 'p2'], ['p1', 'p2']]);
+    expect(report.hardCount).toBe(1);
+    expect(report.cells.get(cellKey(0, 0))).toBe('hard');
+    expect(report.cells.get(cellKey(0, 1))).toBe('soft');
   });
 
   it('respects capacity, closed days, forbidden order and locked cells together', () => {

@@ -4,10 +4,17 @@
  *
  * Hard rules (must hold):   project open that day, min/max groups per day, forbidden order
  *                           on consecutive days, cells locked by the user.
- * Strong wishes:            do not return to a project before seeing the others, and never
- *                           the same project two days in a row. When there are more days than
- *                           projects, repeats are unavoidable and are spread evenly.
- * Mild wish:                spread the groups evenly over the open projects each day.
+ * Wishes, strongest first:  1. Do not return to a project before seeing the others. When there are
+ *                              more days than projects, repeats are unavoidable and spread evenly.
+ *                           2. Every two groups meet (same project, same day) at least once
+ *                              (settings.meetAll).
+ *                           3. Not the same project two days in a row.
+ *                           4. Spread the groups over the open projects each day, and do not let
+ *                              the same groups meet again and again.
+ *
+ * 2 comes before 3 because they work against each other: with 8 groups and a project that needs 4 of
+ * them every day, never staying two days splits the groups into two halves that never meet. A few
+ * stays fix that. To forbid them for one project, add it to noConsecutive as "X after X" (hard).
  *
  * The table is small, so every try simply re-scores the whole table.
  */
@@ -15,7 +22,12 @@ import { HARD } from './problem';
 import type { Issue, RotationPlan, RotationSettings } from './types';
 
 const REPEAT = 100;
-const UNEVEN = 1;
+const NOT_MET = 15;
+const SAME_AS_YESTERDAY = 12;
+/** Times (groups above an even spread)³, so meeting happens in small numbers, not all in one place. */
+const CROWDED = 0.5;
+const UNEVEN = 0.25;
+const MET_AGAIN = 0.25;
 
 export const cellKey = (day: number, group: number) => `${day}:${group}`;
 
@@ -32,6 +44,7 @@ interface RotationProblem {
   noNext: Uint8Array;
   /** Most visits one group should make to one project: 1 unless days > projects. */
   fairVisits: number;
+  meetAll: boolean;
 }
 
 function compile(settings: RotationSettings, groups: number): RotationProblem {
@@ -57,6 +70,7 @@ function compile(settings: RotationSettings, groups: number): RotationProblem {
     openList: open.map((row) => row.flatMap((ok, p) => (ok ? [p] : []))),
     noNext,
     fairVisits: Math.max(1, Math.ceil(days / Math.max(1, P))),
+    meetAll: settings.meetAll ?? true,
   };
 }
 
@@ -65,19 +79,34 @@ function tableCost(pr: RotationProblem, grid: Int32Array): number {
   const { days, groups, P } = pr;
   let cost = 0;
   const load = new Int32Array(P);
+  // Groups at the same project today, as linked lists: newest[project], then earlier[group], ...
+  const newest = new Int32Array(P);
+  const earlier = new Int32Array(groups);
+  const met = new Int32Array(groups * groups);
+  if (pr.meetAll) cost += (NOT_MET * groups * (groups - 1)) / 2;
   for (let d = 0; d < days; d++) {
     load.fill(0);
+    newest.fill(-1);
     for (let g = 0; g < groups; g++) {
       const p = grid[d * groups + g];
       if (p < 0) continue;
       load[p]++;
       if (!pr.open[d][p]) cost += HARD;
+      if (!pr.meetAll) continue;
+      for (let other = newest[p]; other >= 0; other = earlier[other]) {
+        const before = met[other * groups + g]++;
+        cost += before === 0 ? -NOT_MET : MET_AGAIN * (2 * before - 1); // sums to (times - 1)²
+      }
+      earlier[g] = newest[p];
+      newest[p] = g;
     }
     const even = groups / Math.max(1, pr.openList[d].length);
     for (const p of pr.openList[d]) {
       if (load[p] < pr.min[p]) cost += HARD * (pr.min[p] - load[p]);
       if (load[p] > pr.max[p]) cost += HARD * (load[p] - pr.max[p]);
       cost += UNEVEN * (load[p] - even) * (load[p] - even);
+      const extra = load[p] - Math.ceil(even);
+      if (extra > 0) cost += CROWDED * extra * extra * extra;
     }
   }
   const visits = new Int32Array(P);
@@ -92,8 +121,8 @@ function tableCost(pr: RotationProblem, grid: Int32Array): number {
       if (visits[p] > pr.fairVisits) cost += REPEAT;
       if (d > 0) {
         const before = grid[(d - 1) * groups + g];
-        if (before === p) cost += REPEAT;
-        else if (before >= 0 && pr.noNext[before * P + p]) cost += HARD;
+        if (before >= 0 && pr.noNext[before * P + p]) cost += HARD;
+        else if (before === p) cost += SAME_AS_YESTERDAY;
       }
     }
     cost += REPEAT * (bestDistinct - distinct);
@@ -136,7 +165,7 @@ export function solveRotation(
   let bestCost = tableCost(pr, best);
   const ITERS = 4000 + 400 * free.length;
   let triesWithoutGain = 0;
-  while (P > 0 && free.length > 0 && triesWithoutGain < 8 && Date.now() < deadline) {
+  while (P > 0 && free.length > 0 && triesWithoutGain < 20 && Date.now() < deadline) {
     const grid = start();
     let cost = tableCost(pr, grid);
     let improved = false;
@@ -204,6 +233,13 @@ export function locksFollowTable(locks: Record<string, string>, table: RotationP
   );
 }
 
+/** meetings[a][b] = days that groups a and b are at the same project. */
+export function countMeetings(table: RotationPlan, groups: number): number[][] {
+  return Array.from({ length: groups }, (_, a) =>
+    Array.from({ length: groups }, (_, b) => (a === b ? 0 : table.filter((day) => day[a] !== null && day[a] === day[b]).length)),
+  );
+}
+
 export interface RotationReport {
   issues: Issue[];
   /** Cells to highlight: cellKey -> worst level. */
@@ -211,6 +247,9 @@ export interface RotationReport {
   hardCount: number;
   softCount: number;
   empty: number;
+  meetings: number[][];
+  /** Pairs of groups (by index) that never meet. */
+  unmet: [number, number][];
 }
 
 export function evaluateRotation(settings: RotationSettings, groupNames: string[], table: RotationPlan): RotationReport {
@@ -255,10 +294,10 @@ export function evaluateRotation(settings: RotationSettings, groupNames: string[
       if (p < 0) continue;
       visits.set(p, [...(visits.get(p) ?? []), d]);
       const before = d > 0 ? at(d - 1, g) : -1;
-      if (before === p) {
-        add('soft', `${name}: ไป ${names[p]} สองวันติด (วันที่ ${d}–${d + 1})`, [[d - 1, g], [d, g]]);
-      } else if (before >= 0 && pr.noNext[before * P + p]) {
+      if (before >= 0 && pr.noNext[before * P + p]) {
         add('hard', `${name}: ${names[before]} → ${names[p]} ติดกัน (วันที่ ${d}–${d + 1})`, [[d - 1, g], [d, g]]);
+      } else if (before === p) {
+        add('soft', `${name}: ไป ${names[p]} สองวันติด (วันที่ ${d}–${d + 1})`, [[d - 1, g], [d, g]]);
       }
     }
     const missed = names.filter((_, p) => !visits.has(p));
@@ -272,9 +311,20 @@ export function evaluateRotation(settings: RotationSettings, groupNames: string[
     }
   });
 
+  const meetings = countMeetings(table, groupNames.length);
+  const unmet = meetings.flatMap((row, a) => row.flatMap((n, b): [number, number][] => (a < b && n === 0 ? [[a, b]] : [])));
+  // No point in asking for it when every project takes only one group.
+  const canMeet = pr.openList.some((open) => open.some((p) => pr.max[p] >= 2));
+  if (pr.meetAll && canMeet && empty === 0 && unmet.length > 0) {
+    const list = unmet.slice(0, 8).map(([a, b]) => `${groupNames[a]} กับ ${groupNames[b]}`).join(', ');
+    add('soft', `กลุ่มที่ยังไม่ได้เจอกัน ${unmet.length} คู่: ${list}${unmet.length > 8 ? ', …' : ''}`, []);
+  }
+
   return {
     issues,
     cells,
+    meetings,
+    unmet,
     hardCount: issues.filter((i) => i.level === 'hard').length,
     softCount: issues.filter((i) => i.level === 'soft').length,
     empty,

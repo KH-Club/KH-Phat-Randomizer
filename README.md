@@ -57,6 +57,7 @@ The app is in Thai, so the button names below are in Thai too.
    - If you already have groups, click `นำเข้ากลุ่ม` to import them from an Excel file.
 4. **Make the rotation table** (`เวียนโครง`). Set the days and Functions, then click `จัดตาราง`.
    - You can limit how many groups each Function takes, close a Function on some days, and stop a group from going to two certain Functions on consecutive days.
+   - The app also tries to let every two groups meet at the same Function at least once. You can turn this off.
 5. **Make the night circles** (`ตั้งค่าวงคุย`). Set the number of nights and people per circle, then click `เริ่มจัดวง`.
    - For each night, you can ask for staff in every circle and for staff to lead first.
 6. **Adjust the result.** On the group and circle result pages:

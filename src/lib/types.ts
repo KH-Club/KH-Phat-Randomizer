@@ -179,7 +179,7 @@ export interface Project {
   closedDays: number[];
 }
 
-/** A group must not go to `to` the day after `from` (e.g. two tiring projects in a row). */
+/** A group must not go to `to` the day after `from` (e.g. two tiring projects in a row). They may be the same project. */
 export interface NoConsecutive {
   from: string;
   to: string;
@@ -191,6 +191,8 @@ export interface RotationSettings {
   days: number;
   projects: Project[];
   noConsecutive: NoConsecutive[];
+  /** Try to let every two groups meet (same project, same day) at least once. Missing in older saves = on. */
+  meetAll?: boolean;
   /** Cells fixed by the user: "day:group" (0-based) -> project id. */
   locks: Record<string, string>;
 }

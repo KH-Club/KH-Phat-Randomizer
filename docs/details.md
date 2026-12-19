@@ -52,9 +52,11 @@ Forbidden pairs are a hard rule, and the same list is used for groups and circle
 | Setting | Type | Meaning |
 | --- | --- | --- |
 | Groups per day, closed days | Hard | Limits for each Function (โครง) |
-| Not on consecutive days (โครงที่ห้ามไปติดกัน) | Hard | After the first Function, a group cannot go to the second one the next day. It can also apply in both directions |
+| Not on consecutive days (โครงที่ห้ามไปติดกัน) | Hard | After the first Function, a group cannot go to the second one the next day. It can also apply in both directions. Choose the same Function twice to stop groups from staying there two days in a row |
 | Locked cell 🔒 | Hard | Stays the same when you make the table again |
-| No repeated Functions | Strong soft | Groups see every Function before repeating one, and avoid the same Function two days in a row. Repeats happen only when needed, such as when there are more days than Functions |
+| No repeated Functions | Strong soft | Groups see every Function before repeating one. Repeats happen only when needed, such as when there are more days than Functions |
+| Let all groups meet (ให้ทุกกลุ่มได้เจอกัน) | Soft | On by default. Every two groups are at the same Function on at least one day, when possible. The table at the bottom of the page shows how many days each pair meets |
+| Not the same Function two days in a row | Soft | Gives way to meeting: a group may stay a second day if that lets more groups meet |
 
 ### Night circles
 
