@@ -2,16 +2,20 @@
 import { useState } from 'react';
 import { resizeNightRules } from '@/lib/defaults';
 import { circleSizesFor, settingsWarnings } from '@/lib/problem';
-import type { CircleLock, Person, Settings } from '@/lib/types';
+import type { ProjectDays } from '@/lib/projectDays';
+import type { CircleLock, Importance, Person, Settings } from '@/lib/types';
 import ForbiddenPairs from './ForbiddenPairs';
 import PersonPicker from './PersonPicker';
-import SpreadRulesEditor from './SpreadRulesEditor';
-import { Button, Card, Field, NumberInput, Toggle, Warnings, cx, inputClass } from './ui';
+import SpreadRulesEditor, { IMPORTANCE_OPTIONS } from './SpreadRulesEditor';
+import { Button, Card, Field, NumberInput, Segmented, Toggle, Warnings, cx, inputClass } from './ui';
 
 export default function SettingsStep({
   people,
   settings,
   note,
+  projectDays,
+  emptyRotationCells,
+  onRotation,
   onChange,
   onGenerate,
   hasPlan,
@@ -21,6 +25,10 @@ export default function SettingsStep({
   settings: Settings;
   /** Extra warning from the app, e.g. groups not made yet. */
   note: string | null;
+  /** null = no rotation table yet. */
+  projectDays: ProjectDays | null;
+  emptyRotationCells: number;
+  onRotation: () => void;
   onChange: (s: Settings) => void;
   onGenerate: () => void;
   hasPlan: boolean;
@@ -31,6 +39,7 @@ export default function SettingsStep({
   const sizes = circleSizesFor(people.length, settings.circleSize);
   const sizeSummary = summarizeSizes(sizes);
   const warnings = settingsWarnings(people, settings);
+  const unplaced = projectDays ? people.length - projectDays.byGroup - projectDays.byProject : 0;
 
   function setNights(nights: number) {
     onChange({ ...settings, nights, nightRules: resizeNightRules(settings.nightRules, nights) });
@@ -135,6 +144,34 @@ export default function SettingsStep({
           unit="วง"
           onChange={(rules) => set('spreadRules', rules)}
         />
+      </Card>
+
+      <Card
+        title="เคยเจอกันที่โครงแล้ว"
+        description="ดูจากตารางเวียนโครงว่าใครอยู่โครงเดียวกันกี่วัน ยิ่งสำคัญมาก โปรแกรมยิ่งพยายามให้วงมีแต่คนที่ยังไม่ค่อยได้เจอกันที่โครง"
+      >
+        <Segmented<Importance>
+          value={settings.metAtProject}
+          onChange={(v) => set('metAtProject', v)}
+          options={IMPORTANCE_OPTIONS}
+        />
+        <p className="mt-3 text-sm text-ink-soft">
+          {projectDays ? (
+            <>
+              นับ {projectDays.byGroup} คนตามตารางของกลุ่มตัวเอง
+              {projectDays.byProject > 0 && ` และ ${projectDays.byProject} คนที่ประจำโครงเดิมทุกวัน`}
+              {unplaced > 0 && ` อีก ${unplaced} คนไม่รู้ว่าอยู่โครงไหน จึงไม่นับ`}
+              {emptyRotationCells > 0 && ` (ตารางยังว่าง ${emptyRotationCells} ช่อง)`}
+            </>
+          ) : (
+            <>
+              ยังไม่มีตารางเวียนโครง ข้อนี้จึงยังไม่มีผล{' '}
+              <button type="button" className="underline hover:text-ink" onClick={onRotation}>
+                ไปทำตาราง
+              </button>
+            </>
+          )}
+        </p>
       </Card>
 
       <CircleLocks

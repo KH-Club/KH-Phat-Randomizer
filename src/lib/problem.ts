@@ -12,6 +12,12 @@ export const HARD = 1000;
 /** Soft cost per pair of staff in the same circle, on nights with staffEveryCircle. */
 export const STAFF_PAIR_WEIGHT = 6;
 
+/** Most a pair can cost for meeting at the projects, in times the average, so it never outweighs a hard rule. */
+const MAX_TIMES_AVERAGE = 4;
+
+/** where[person][day] = id of the project they are at, or null when unknown (see projectDays.ts). */
+export type Whereabouts = (string | null)[][];
+
 export interface CompiledRule {
   column: string;
   weight: number;
@@ -34,8 +40,10 @@ export interface Problem {
   rules: CompiledRule[];
   /** forbidden[a * n + b] = 1 when a and b must not share a circle. */
   forbidden: Uint8Array;
-  /** Soft cost for a and b sharing a circle, from the spread rules: pairSoft[a * n + b]. */
+  /** Soft cost for a and b sharing a circle, from the spread rules and projectDays: pairSoft[a * n + b]. */
   pairSoft: Float64Array;
+  /** Days a and b are at the same project: projectDays[a * n + b]. null = no rotation table. */
+  projectDays: Uint8Array | null;
   avoidRepeat: boolean;
   nightRules: NightRule[];
   /** lockedCircle[night][personId] = circle the person must sit in that night, or -1. */
@@ -74,7 +82,27 @@ export function nightRule(settings: Pick<Settings, 'nightRules'>, d: number): Ni
   return settings.nightRules[d] ?? { staffEveryCircle: false, leaderPrefersStaff: false };
 }
 
-export function compileProblem(people: Person[], settings: Settings): Problem {
+/** days[a * n + b] = number of days a and b are at the same project. */
+export function countProjectDays(where: Whereabouts): Uint8Array {
+  const n = where.length;
+  const days = new Uint8Array(n * n);
+  for (let a = 0; a < n; a++) {
+    for (let b = a + 1; b < n; b++) {
+      let count = 0;
+      for (let d = 0; d < where[a].length; d++) if (where[a][d] !== null && where[a][d] === where[b][d]) count++;
+      days[a * n + b] = count;
+      days[b * n + a] = count;
+    }
+  }
+  return days;
+}
+
+/** Days the average pair of people is at the same project. */
+export const averageProjectDays = (days: Uint8Array, n: number) =>
+  days.reduce((sum, v) => sum + v, 0) / Math.max(1, n * (n - 1));
+
+/** `where` = the project everyone is at each day, when there is a rotation table. */
+export function compileProblem(people: Person[], settings: Settings, where?: Whereabouts | null): Problem {
   const n = people.length;
   const names = people.map((p) => p.name);
 
@@ -120,6 +148,18 @@ export function compileProblem(people: Person[], settings: Settings): Problem {
     }
   }
 
+  const projectDays = where ? countProjectDays(where) : null;
+  const metWeight = IMPORTANCE_WEIGHT[settings.metAtProject];
+  if (projectDays && metWeight > 0) {
+    // A pair who met as often as the average pair costs as much as sharing a value of a column with
+    // the same importance. So a level means the same in a camp with many or few days. Squared, to
+    // separate the pairs who met most often first.
+    const average = Math.max(1, averageProjectDays(projectDays, n));
+    for (let i = 0; i < n * n; i++) {
+      pairSoft[i] += metWeight * Math.min(MAX_TIMES_AVERAGE, projectDays[i] / average) ** 2;
+    }
+  }
+
   const byName = new Map(names.map((name, i) => [name, i]));
   const forbidden = new Uint8Array(n * n);
   for (const [x, y] of settings.forbiddenPairs) {
@@ -153,6 +193,7 @@ export function compileProblem(people: Person[], settings: Settings): Problem {
     rules,
     forbidden,
     pairSoft,
+    projectDays,
     avoidRepeat: settings.avoidRepeat,
     nightRules: Array.from({ length: settings.nights }, (_, d) => nightRule(settings, d)),
     lockedCircle,

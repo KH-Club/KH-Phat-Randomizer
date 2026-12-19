@@ -4,7 +4,7 @@ import { CAMP_NAME } from '@/lib/config';
 import { swapInCircles } from '@/lib/check';
 import { recommendLeaders } from '@/lib/leaders';
 import type { Problem } from '@/lib/problem';
-import { evaluatePlan } from '@/lib/scoring';
+import { campMeetings, evaluatePlan, projectMeetings } from '@/lib/scoring';
 import type { CircleLock, Person, Plan, PlanReport, Settings } from '@/lib/types';
 import { Badge, Button, afterDragStart, cx, inputClass } from './ui';
 
@@ -81,6 +81,7 @@ export default function ResultStep({
   }, [sel, day, problem, plan, night, report]);
 
   const hardByNight = report.issues.map((d) => d.flat().filter((i) => i.level === 'hard').length);
+  const met = useMemo(() => projectMeetings(problem, plan.circles.flat()), [problem, plan]);
   const query = search.trim();
 
   function clickPerson(circle: number, person: number) {
@@ -126,6 +127,11 @@ export default function ResultStep({
             <Badge>
               {plan.circles.length} คืน · {day.length} วง · {people.length} คน
             </Badge>
+            {met && (
+              <Badge>
+                คนในวงอยู่โครงเดียวกันเฉลี่ย {met.average.toFixed(2)} วัน (ทั้งค่าย {campMeetings(problem).toFixed(2)})
+              </Badge>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -211,6 +217,7 @@ export default function ResultStep({
           const soft = list.filter((i) => i.level === 'soft');
           const leader = plan.leaders[night]?.[g] ?? null;
           const staffIn = circle.filter((p) => problem.isStaff[p]).length;
+          const metHere = showDetails ? projectMeetings(problem, [circle]) : null;
           const canMoveHere = sel && sel.circle !== g && day[sel.circle].length > 1;
           return (
             <section
@@ -327,6 +334,13 @@ export default function ResultStep({
                   );
                 })}
               </ul>
+              {metHere && (
+                <p className="mt-2 px-1 text-xs text-ink-soft print:hidden">
+                  อยู่โครงเดียวกันเฉลี่ย {metHere.average.toFixed(1)} วัน
+                  {metHere.most &&
+                    ` มากสุด ${people[metHere.most.a].name} – ${people[metHere.most.b].name} ${metHere.most.days} วัน`}
+                </p>
+              )}
               {canMoveHere && (
                 <button
                   type="button"

@@ -60,6 +60,7 @@ The app is in Thai, so the button names below are in Thai too.
    - The app also tries to let every two groups meet at the same Function at least once. You can turn this off.
 5. **Make the night circles** (`ตั้งค่าวงคุย`). Set the number of nights and people per circle, then click `เริ่มจัดวง`.
    - For each night, you can ask for staff in every circle and for staff to lead first.
+   - If you made the rotation table, you can choose how much the app avoids putting people together who were already at the same Function.
 6. **Adjust the result.** On the group and circle result pages:
    - To swap two people, click one and then the other, or drag one name onto the other. Green means the swap helps, and red means it breaks a rule.
    - Click the lock next to a name to keep that person there when you make the groups or circles again.

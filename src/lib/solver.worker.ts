@@ -3,7 +3,7 @@
  * The page sends one request; the worker answers with progress messages and then a result.
  */
 import { compileGroupProblem, solveGroups } from './groups';
-import { compileProblem } from './problem';
+import { compileProblem, type Whereabouts } from './problem';
 import { solveRotation } from './rotation';
 import { solve, type SolveProgress } from './solver';
 import type { GroupPlan, GroupSettings, Person, RotationPlan, RotationSettings, Settings } from './types';
@@ -15,6 +15,8 @@ export type WorkerRequest =
       settings: Settings;
       /** fixed[night] = keep these circles, null = solve this night. */
       fixed?: (number[][] | null)[];
+      /** The project everyone is at each day, when there is a rotation table. */
+      where?: Whereabouts | null;
     }
   | { kind: 'groups'; people: Person[]; settings: Settings; group: GroupSettings }
   | { kind: 'rotation'; rotation: RotationSettings; groupCount: number };
@@ -34,8 +36,8 @@ const ctx = self as unknown as {
 function run(request: WorkerRequest): WorkerResponse {
   switch (request.kind) {
     case 'circles': {
-      const { people, settings, fixed } = request;
-      const circles = solve(compileProblem(people, settings), {
+      const { people, settings, fixed, where } = request;
+      const circles = solve(compileProblem(people, settings, where), {
         timeLimitMs: settings.timeLimitSec * 1000,
         fixed,
         onProgress: (progress) => ctx.postMessage({ type: 'progress', progress }),

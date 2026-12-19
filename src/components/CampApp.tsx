@@ -51,6 +51,7 @@ import {
 } from '@/lib/groups';
 import { recommendLeaders } from '@/lib/leaders';
 import { circleLocksFollowPlan, compileProblem } from '@/lib/problem';
+import { projectDaysOf } from '@/lib/projectDays';
 import { currentTable, evaluateRotation, locksFollowTable } from '@/lib/rotation';
 import { SAMPLE_FORBIDDEN, SAMPLE_GROUP_COUNT, SAMPLE_HEADERS, isSampleData, sampleRows } from '@/lib/sample';
 import { evaluatePlan } from '@/lib/scoring';
@@ -190,7 +191,17 @@ export default function CampApp() {
 
   /** People with their house filled in from the group step. The circles are made from these. */
   const housed = useMemo(() => applyGroups(people, group, validGroupPlan), [people, group, validGroupPlan]);
-  const problem = useMemo(() => compileProblem(housed, settings), [housed, settings]);
+  const rotationTable = useMemo(
+    () => currentTable(rotation, group.groupNames.length, rotationPlan),
+    [rotation, group.groupNames.length, rotationPlan],
+  );
+  const hasRotation = rotationTable.flat().some(Boolean);
+  /** Who is at which project each day, so the circles can bring together people who have not met there. */
+  const projectDays = useMemo(
+    () => (hasRotation ? projectDaysOf(housed, settings, group, rotation, rotationTable) : null),
+    [hasRotation, housed, settings, group, rotation, rotationTable],
+  );
+  const problem = useMemo(() => compileProblem(housed, settings, projectDays?.where), [housed, settings, projectDays]);
   const validPlan = plan && people.length > 0 && planFits(plan, people.length) ? plan : null;
   const report = useMemo(() => (validPlan ? evaluatePlan(problem, validPlan) : null), [problem, validPlan]);
 
@@ -215,8 +226,6 @@ export default function CampApp() {
     () => (baseline ? listEdits(headers, baseline.rows, rows, settings.nameColumn) : []),
     [baseline, headers, rows, settings.nameColumn],
   );
-  const rotationTable = currentTable(rotation, group.groupNames.length, rotationPlan);
-  const hasRotation = rotationTable.flat().some(Boolean);
   const rotationIssues =
     step === 'check' && hasRotation ? evaluateRotation(rotation, group.groupNames, rotationTable).issues : [];
   const checkNotes = [
@@ -441,7 +450,7 @@ export default function CampApp() {
     const keep = rerollNight !== undefined ? validPlan : null;
     const fixed = keep?.circles.map((day, d) => (d === rerollNight ? null : day));
     const label = keep ? `สุ่มคืนที่ ${rerollNight! + 1} ใหม่` : 'จัดวง';
-    runWorker({ kind: 'circles', people: housed, settings, fixed }, label, settings.timeLimitSec, (msg) => {
+    runWorker({ kind: 'circles', people: housed, settings, fixed, where: projectDays?.where }, label, settings.timeLimitSec, (msg) => {
       if (msg.type !== 'circles') return;
       const draft: Plan = { circles: msg.circles, leaders: keep ? keep.leaders : [] };
       const leaders = recommendLeaders(problem, draft, { nights: keep ? [rerollNight!] : undefined });
@@ -609,6 +618,9 @@ export default function CampApp() {
             people={housed}
             settings={settings}
             note={groupNote}
+            projectDays={projectDays}
+            emptyRotationCells={rotationTable.flat().filter((id) => id === null).length}
+            onRotation={() => setStep('rotation')}
             onChange={changeSettings}
             onGenerate={() => generate()}
             hasPlan={!!validPlan}

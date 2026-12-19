@@ -2,8 +2,39 @@
  * Checks a finished plan and lists the problems in each circle, in Thai, for the UI.
  * Uses the same rules as the solver (see problem.ts / solver.ts).
  */
-import type { Problem } from './problem';
+import { averageProjectDays, type Problem } from './problem';
 import { NO_LEADER, type Issue, type Plan, type PlanReport } from './types';
+
+export interface CircleMeetings {
+  /** Average days a pair in the circle is at the same project. */
+  average: number;
+  /** The pair who are together most often. */
+  most: { a: number; b: number; days: number } | null;
+}
+
+/** How much the people in these circles already meet at the projects. null = no rotation table. */
+export function projectMeetings(problem: Problem, circles: number[][]): CircleMeetings | null {
+  const { n, projectDays } = problem;
+  if (!projectDays) return null;
+  let pairs = 0;
+  let total = 0;
+  let most: CircleMeetings['most'] = null;
+  for (const circle of circles) {
+    circle.forEach((a, i) => {
+      for (const b of circle.slice(i + 1)) {
+        const days = projectDays[a * n + b];
+        pairs++;
+        total += days;
+        if (days > (most?.days ?? 0)) most = { a, b, days };
+      }
+    });
+  }
+  return { average: total / Math.max(1, pairs), most };
+}
+
+/** The same average for every pair in the camp, to compare with. */
+export const campMeetings = (problem: Problem) =>
+  problem.projectDays ? averageProjectDays(problem.projectDays, problem.n) : 0;
 
 export function evaluatePlan(problem: Problem, plan: Plan): PlanReport {
   const { n, names } = problem;

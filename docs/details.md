@@ -68,6 +68,7 @@ Forbidden pairs are a hard rule, and the same list is used for groups and circle
 | Staff lead first (แนะนำคนนำวงเป็นสตาฟก่อน) | Preference | Set per night. The app picks a staff member as leader if the circle has one. Leading is shared so that the same people do not lead every night |
 | Mix (คละคุณสมบัติ) | Soft | Avoids putting people with the same value in one circle. The role column only sees "staff" and "not staff" |
 | At most X (ค่าเดียวกันไม่เกิน) | Hard | No more than X people with the same value in one circle |
+| Already met at a Function (เคยเจอกันที่โครงแล้ว) | Soft | How much to avoid people who are at the same Function, from "not used" to "very important". The app counts the days in the whole rotation table, and more days count much more. Staff who stay at one Function are found by its name in their row. Does nothing without a rotation table |
 | Lock (ล็อกคนไว้ในวง) | Hard | One person, one night, one circle |
 | Thinking time (เวลาคิดสูงสุด) | – | 10 seconds by default. More time can give slightly better results. Also used when making groups |
 
@@ -125,6 +126,7 @@ src/
     solver.ts             Makes the circles
     groups.ts             Makes and checks the groups; imports existing ones
     rotation.ts           Makes and checks the rotation table
+    projectDays.ts        Who is at which Function each day, used when making circles
     solver.worker.ts      Runs the solvers without freezing the page
     scoring.ts            Finds problems in circles (the messages on screen)
     check.ts              Step 6: new problems and swap suggestions

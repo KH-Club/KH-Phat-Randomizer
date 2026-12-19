@@ -76,6 +76,8 @@ export interface Settings {
   /** Two people should never share a circle on more than one night. */
   avoidRepeat: boolean;
   spreadRules: SpreadRule[];
+  /** How much to avoid people who are at the same project during the day (see projectDays.ts). */
+  metAtProject: Importance;
   /** One entry per night. Kept the same length as `nights`. */
   nightRules: NightRule[];
   /** Pairs of names that must not share a circle. */

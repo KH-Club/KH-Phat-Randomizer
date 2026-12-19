@@ -38,6 +38,7 @@ export function emptySettings(): Settings {
     circleSize: 4,
     avoidRepeat: true,
     spreadRules: [],
+    metAtProject: 2,
     nightRules: [],
     forbiddenPairs: [],
     circleLocks: [],
